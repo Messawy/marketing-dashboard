@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aleena Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; }
+    a { color: #d4a853; }
+
+    /* Header */
+    .header { background: #16213e; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid #d4a853; }
+    .header h1 { font-size: 1.5rem; color: #d4a853; font-weight: 700; letter-spacing: 1px; }
+    .header-right { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .last-updated { font-size: 0.75rem; color: #888; }
+
+    /* Date Controls */
+    .date-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .date-controls input { background: #0f3460; border: 1px solid #444; color: #e0e0e0; padding: 6px 12px; border-radius: 4px; font-size: 0.85rem; width: 120px; }
+    .preset-btn { background: #0f3460; border: 1px solid #444; color: #ccc; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.75rem; transition: all 0.2s; }
+    .preset-btn:hover, .preset-btn.active { background: #d4a853; color: #1a1a2e; border-color: #d4a853; }
+
+    /* Container */
+    .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+    /* KPI Cards */
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .kpi-card { background: #16213e; border-radius: 8px; padding: 20px; border: 1px solid #2a2a4a; }
+    .kpi-card h3 { font-size: 0.8rem; color: #888; text-transform: uppercase; margin-bottom: 8px; }
+    .kpi-value { font-size: 1.8rem; font-weight: 700; color: #fff; }
+    .kpi-change { font-size: 0.8rem; margin-top: 6px; font-weight: 600; }
+    .kpi-change.positive { color: #4caf50; }
+    .kpi-change.negative { color: #f44336; }
+    .kpi-pending { color: #888; font-size: 1.1rem; font-style: italic; }
+
+    /* Section */
+    .section { background: #16213e; border-radius: 8px; padding: 20px; margin-bottom: 24px; border: 1px solid #2a2a4a; }
+    .section h2 { font-size: 1.1rem; color: #d4a853; margin-bottom: 16px; }
+
+    /* Tables */
+    .table-wrapper { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { background: #0f3460; color: #d4a853; padding: 10px 12px; text-align: left; cursor: pointer; white-space: nowrap; user-select: none; }
+    th:hover { background: #1a4a8a; }
+    td { padding: 8px 12px; border-bottom: 1px solid #2a2a4a; white-space: nowrap; }
+    tr:hover { background: #1e2a4a; }
+    .best { color: #4caf50; font-weight: 600; }
+    .worst { color: #f44336; font-weight: 600; }
+    .error-badge { background: #ff9800; color: #000; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 700; }
+    .greyed { opacity: 0.4; }
+
+    /* Tabs */
+    .tab-bar { display: flex; gap: 0; margin-bottom: 16px; }
+    .tab-btn { padding: 8px 20px; background: #0f3460; border: 1px solid #2a2a4a; color: #ccc; cursor: pointer; font-size: 0.85rem; transition: all 0.2s; }
+    .tab-btn:first-child { border-radius: 4px 0 0 4px; }
+    .tab-btn:last-child { border-radius: 0 4px 4px 0; }
+    .tab-btn.active { background: #d4a853; color: #1a1a2e; border-color: #d4a853; }
+
+    /* Search & Pagination */
+    .table-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .search-input { background: #0f3460; border: 1px solid #444; color: #e0e0e0; padding: 6px 12px; border-radius: 4px; font-size: 0.85rem; width: 250px; }
+    .pagination { display: flex; align-items: center; gap: 8px; }
+    .pagination button { background: #0f3460; border: 1px solid #444; color: #ccc; padding: 4px 12px; border-radius: 4px; cursor: pointer; }
+    .pagination button:disabled { opacity: 0.3; cursor: default; }
+    .pagination span { font-size: 0.8rem; color: #888; }
+
+    /* Charts */
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .chart-box { background: #16213e; border-radius: 8px; padding: 20px; border: 1px solid #2a2a4a; }
+    .chart-box h3 { font-size: 0.95rem; color: #d4a853; margin-bottom: 12px; }
+
+    /* GA4 KPIs */
+    .ga4-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .ga4-kpi { background: #0f3460; border-radius: 6px; padding: 14px; text-align: center; }
+    .ga4-kpi h4 { font-size: 0.7rem; color: #888; text-transform: uppercase; margin-bottom: 6px; }
+    .ga4-kpi .value { font-size: 1.3rem; font-weight: 700; color: #fff; }
+
+    /* Notice */
+    .notice { background: #2a2000; border: 1px solid #d4a853; color: #d4a853; padding: 8px 14px; border-radius: 4px; font-size: 0.8rem; margin-bottom: 16px; }
+
+    /* Skeleton */
+    .skeleton { background: linear-gradient(90deg, #2a2a4a 25%, #3a3a5a 50%, #2a2a4a 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 4px; height: 20px; margin-bottom: 8px; }
+    .skeleton.lg { height: 40px; width: 60%; }
+    .skeleton.sm { height: 14px; width: 40%; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* Shopify placeholder */
+    .placeholder-box { background: #1e1e3a; border: 2px dashed #444; border-radius: 8px; padding: 40px; text-align: center; color: #666; }
+    .placeholder-box h3 { color: #888; margin-bottom: 8px; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .charts-grid { grid-template-columns: 1fr; }
+      .header { flex-direction: column; align-items: flex-start; }
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .search-input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Aleena Dashboard</h1>
+  <div class="header-right">
+    <span class="last-updated" id="lastUpdated">Last updated: --</span>
+    <div class="date-controls">
+      <input type="text" id="startDate" placeholder="Start date" />
+      <span style="color:#666">to</span>
+      <input type="text" id="endDate" placeholder="End date" />
+      <button class="preset-btn" data-preset="today">Today</button>
+      <button class="preset-btn" data-preset="7d">Last 7D</button>
+      <button class="preset-btn active" data-preset="30d">Last 30D</button>
+      <button class="preset-btn" data-preset="90d">Last 90D</button>
+      <button class="preset-btn" data-preset="this-month">This Month</button>
+      <button class="preset-btn" data-preset="last-month">Last Month</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Blended KPI Cards -->
+  <div class="kpi-row" id="kpiRow">
+    <div class="kpi-card"><h3>Total Ad Spend (SAR)</h3><div class="skeleton lg"></div><div class="skeleton sm"></div></div>
+    <div class="kpi-card"><h3>Shopify Revenue (SAR)</h3><div class="skeleton lg"></div></div>
+    <div class="kpi-card"><h3>Blended ROAS</h3><div class="skeleton lg"></div></div>
+    <div class="kpi-card"><h3>Total Conversions</h3><div class="skeleton lg"></div><div class="skeleton sm"></div></div>
+  </div>
+
+  <!-- Platform Breakdown Table -->
+  <div class="section">
+    <h2>Platform Breakdown</h2>
+    <div class="table-wrapper">
+      <table id="platformTable">
+        <thead>
+          <tr>
+            <th>Platform</th><th>Spend (SAR)</th><th>Conversions</th><th>Cost/Conv (SAR)</th><th>ROAS (Platform)</th><th>ROAS (Shopify)</th>
+          </tr>
+        </thead>
+        <tbody id="platformTableBody">
+          <tr><td colspan="6"><div class="skeleton"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <div class="chart-box">
+      <h3>Daily Spend by Platform</h3>
+      <canvas id="spendChart"></canvas>
+    </div>
+    <div class="chart-box">
+      <h3>ROAS by Platform</h3>
+      <canvas id="roasChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Campaign Table -->
+  <div class="section">
+    <h2>Campaign Performance</h2>
+    <div class="tab-bar">
+      <button class="tab-btn active" data-level="campaign">Campaign</button>
+      <button class="tab-btn" data-level="adset">Ad Set / Squad</button>
+      <button class="tab-btn" data-level="ad">Ad</button>
+    </div>
+    <div class="table-controls">
+      <input type="text" class="search-input" id="campaignSearch" placeholder="Search campaigns..." />
+      <div class="pagination" id="campaignPagination">
+        <button id="prevPage" disabled>&laquo; Prev</button>
+        <span id="pageInfo">Page 1</span>
+        <button id="nextPage">Next &raquo;</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table id="campaignTable">
+        <thead id="campaignTableHead"></thead>
+        <tbody id="campaignTableBody">
+          <tr><td colspan="8"><div class="skeleton"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- GA4 Section -->
+  <div class="section">
+    <h2>Website Behavior (GA4)</h2>
+    <div class="notice">GA4 data has up to 48hr delay</div>
+    <div class="ga4-kpis" id="ga4Kpis">
+      <div class="ga4-kpi"><h4>Sessions</h4><div class="skeleton"></div></div>
+      <div class="ga4-kpi"><h4>New Users</h4><div class="skeleton"></div></div>
+      <div class="ga4-kpi"><h4>Pages/Session</h4><div class="skeleton"></div></div>
+      <div class="ga4-kpi"><h4>Avg Duration</h4><div class="skeleton"></div></div>
+      <div class="ga4-kpi"><h4>Bounce Rate</h4><div class="skeleton"></div></div>
+    </div>
+    <h3 style="color:#d4a853;font-size:0.9rem;margin:16px 0 8px">Top Landing Pages</h3>
+    <div class="table-wrapper">
+      <table id="landingPagesTable">
+        <thead><tr><th>Landing Page</th><th>Sessions</th><th>New Users</th><th>Bounce Rate</th></tr></thead>
+        <tbody id="landingPagesBody"><tr><td colspan="4"><div class="skeleton"></div></td></tr></tbody>
+      </table>
+    </div>
+    <h3 style="color:#d4a853;font-size:0.9rem;margin:16px 0 8px">Traffic Sources</h3>
+    <div class="table-wrapper">
+      <table id="trafficTable">
+        <thead><tr><th>Source</th><th>Medium</th><th>Sessions</th><th>New Users</th></tr></thead>
+        <tbody id="trafficBody"><tr><td colspan="4"><div class="skeleton"></div></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Shopify Section -->
+  <div class="section">
+    <h2>Shopify (Source of Truth)</h2>
+    <div class="placeholder-box" id="shopifyPlaceholder">
+      <h3>Shopify integration pending</h3>
+      <p>Connect your Shopify Admin API token to enable revenue tracking, orders, AOV, returning customer rate, top products, cart abandonment rate, and discount code usage.</p>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+const API_BASE = 'http://localhost:3001/api';
+
+// State
+let state = {
+  startDate: '',
+  endDate: '',
+  blended: null,
+  campaigns: [],
+  ga4: null,
+  campaignLevel: 'campaign',
+  campaignPage: 1,
+  campaignSearch: '',
+  sortCol: null,
+  sortDir: 'desc',
+  spendChart: null,
+  roasChart: null,
+};
+
+const ROWS_PER_PAGE = 20;
+
+// Utility
+function formatSAR(n) {
+  if (n == null || isNaN(n)) return '0.00 SAR';
+  return parseFloat(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' SAR';
+}
+
+function formatNum(n) {
+  if (n == null || isNaN(n)) return '0';
+  return parseInt(n).toLocaleString('en-US');
+}
+
+function formatPct(n) {
+  if (n == null) return '--';
+  return (n > 0 ? '+' : '') + n.toFixed(1) + '%';
+}
+
+function pctClass(n) {
+  if (n == null) return '';
+  return n >= 0 ? 'positive' : 'negative';
+}
+
+function dateStr(d) {
+  return d.toISOString().substring(0, 10);
+}
+
+// Date setup
+function initDates() {
+  const today = new Date();
+  const end = new Date(today);
+  const start = new Date(today);
+  start.setDate(start.getDate() - 30);
+
+  state.startDate = dateStr(start);
+  state.endDate = dateStr(end);
+
+  const fpOpts = { dateFormat: 'Y-m-d', theme: 'dark', defaultDate: null };
+
+  const fpStart = flatpickr('#startDate', { ...fpOpts, defaultDate: state.startDate, onChange: ([d]) => { state.startDate = dateStr(d); loadAll(); } });
+  const fpEnd = flatpickr('#endDate', { ...fpOpts, defaultDate: state.endDate, onChange: ([d]) => { state.endDate = dateStr(d); loadAll(); } });
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const today = new Date();
+      let s, e = new Date(today);
+      switch (btn.dataset.preset) {
+        case 'today': s = new Date(today); break;
+        case '7d': s = new Date(today); s.setDate(s.getDate() - 7); break;
+        case '30d': s = new Date(today); s.setDate(s.getDate() - 30); break;
+        case '90d': s = new Date(today); s.setDate(s.getDate() - 90); break;
+        case 'this-month': s = new Date(today.getFullYear(), today.getMonth(), 1); break;
+        case 'last-month': s = new Date(today.getFullYear(), today.getMonth() - 1, 1); e = new Date(today.getFullYear(), today.getMonth(), 0); break;
+      }
+      state.startDate = dateStr(s);
+      state.endDate = dateStr(e);
+      fpStart.setDate(state.startDate);
+      fpEnd.setDate(state.endDate);
+      loadAll();
+    });
+  });
+}
+
+// API calls
+async function fetchJSON(url) {
+  const resp = await fetch(url);
+  return resp.json();
+}
+
+async function loadBlended() {
+  try {
+    const data = await fetchJSON(`${API_BASE}/blended?start_date=${state.startDate}&end_date=${state.endDate}`);
+    state.blended = data;
+    renderKPIs(data);
+    renderPlatformTable(data);
+  } catch (e) {
+    console.error('Blended fetch error:', e);
+    document.getElementById('kpiRow').innerHTML = '<div class="kpi-card"><h3>Error</h3><p style="color:#f44336">Failed to load blended data</p></div>';
+  }
+}
+
+async function loadCampaigns() {
+  try {
+    const levelMap = { campaign: 'campaign', adset: 'adset', ad: 'ad' };
+    const level = levelMap[state.campaignLevel] || 'campaign';
+
+    const [meta, snap, gads] = await Promise.all([
+      fetchJSON(`${API_BASE}/meta?start_date=${state.startDate}&end_date=${state.endDate}&level=${level}`).catch(() => ({ data: [] })),
+      fetchJSON(`${API_BASE}/snapchat?start_date=${state.startDate}&end_date=${state.endDate}&level=${level === 'adset' ? 'adsquad' : level}`).catch(() => ({ data: [] })),
+      fetchJSON(`${API_BASE}/google-ads?start_date=${state.startDate}&end_date=${state.endDate}&level=${level === 'adset' ? 'adgroup' : level}`).catch(() => ({ data: [] })),
+    ]);
+
+    const all = [
+      ...(meta.data || []).map(r => ({ ...r, platform: 'Meta' })),
+      ...(snap.data || []).map(r => ({ ...r, platform: 'Snapchat', adset_name: r.adsquad_name })),
+      ...(gads.data || []).map(r => ({ ...r, platform: 'Google Ads', adset_name: r.adgroup_name })),
+    ];
+
+    state.campaigns = all;
+    state.campaignPage = 1;
+    renderCampaignTable();
+  } catch (e) {
+    console.error('Campaign fetch error:', e);
+  }
+}
+
+async function loadGA4() {
+  try {
+    const data = await fetchJSON(`${API_BASE}/ga4?start_date=${state.startDate}&end_date=${state.endDate}`);
+    state.ga4 = data;
+    renderGA4(data);
+  } catch (e) {
+    console.error('GA4 fetch error:', e);
+    document.getElementById('ga4Kpis').innerHTML = '<div class="ga4-kpi"><h4>Error</h4><div class="value" style="color:#f44336;font-size:0.9rem">Failed to load GA4</div></div>';
+  }
+}
+
+async function loadChartData() {
+  try {
+    const [meta, snap, gads] = await Promise.all([
+      fetchJSON(`${API_BASE}/meta?start_date=${state.startDate}&end_date=${state.endDate}&level=campaign`).catch(() => ({ data: [] })),
+      fetchJSON(`${API_BASE}/snapchat?start_date=${state.startDate}&end_date=${state.endDate}&level=campaign`).catch(() => ({ data: [] })),
+      fetchJSON(`${API_BASE}/google-ads?start_date=${state.startDate}&end_date=${state.endDate}&level=campaign`).catch(() => ({ data: [] })),
+    ]);
+    renderCharts(meta.data || [], snap.data || [], gads.data || []);
+  } catch (e) {
+    console.error('Chart data error:', e);
+  }
+}
+
+function loadAll() {
+  document.getElementById('lastUpdated').textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+  loadBlended();
+  loadCampaigns();
+  loadGA4();
+  loadChartData();
+}
+
+// Renderers
+function renderKPIs(data) {
+  const k = data.kpis;
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="kpi-card">
+      <h3>Total Ad Spend (SAR)</h3>
+      <div class="kpi-value">${formatSAR(k.total_spend)}</div>
+      <div class="kpi-change ${pctClass(k.total_spend_change)}">${formatPct(k.total_spend_change)}</div>
+    </div>
+    <div class="kpi-card">
+      <h3>Shopify Revenue (SAR)</h3>
+      <div class="${k.shopify_revenue === 'Pending' ? 'kpi-pending' : 'kpi-value'}">${k.shopify_revenue === 'Pending' ? 'Pending' : formatSAR(k.shopify_revenue)}</div>
+    </div>
+    <div class="kpi-card">
+      <h3>Blended ROAS (Spend % of Rev)</h3>
+      <div class="${k.blended_roas === 'Pending' ? 'kpi-pending' : 'kpi-value'}">${k.blended_roas === 'Pending' ? 'Pending' : k.blended_roas + '%'}</div>
+    </div>
+    <div class="kpi-card">
+      <h3>Total Conversions</h3>
+      <div class="kpi-value">${formatNum(k.total_conversions)}</div>
+      <div class="kpi-change ${pctClass(k.total_conversions_change)}">${formatPct(k.total_conversions_change)}</div>
+    </div>
+  `;
+}
+
+function renderPlatformTable(data) {
+  const platforms = data.platforms;
+  const spends = platforms.filter(p => p.spend > 0).map(p => p.spend);
+  const convs = platforms.filter(p => p.conversions > 0).map(p => p.conversions);
+  const cpcs = platforms.filter(p => p.cost_per_conversion > 0).map(p => p.cost_per_conversion);
+  const roass = platforms.filter(p => p.roas_platform > 0).map(p => p.roas_platform);
+
+  const bestSpend = Math.min(...spends); const worstSpend = Math.max(...spends);
+  const bestConv = Math.max(...convs); const worstConv = Math.min(...convs);
+  const bestCpc = Math.min(...cpcs); const worstCpc = Math.max(...cpcs);
+  const bestRoas = Math.max(...roass); const worstRoas = Math.min(...roass);
+
+  const names = { meta: 'Meta', snapchat: 'Snapchat', google_ads: 'Google Ads', tiktok: 'TikTok' };
+
+  let html = '';
+  platforms.forEach(p => {
+    const isPending = p.status === 'pending';
+    const isError = p.status === 'error';
+    const cls = isPending ? 'greyed' : '';
+    const badge = isError ? ` <span class="error-badge">API Error</span>` : '';
+
+    function cellClass(val, best, worst) {
+      if (isPending || isError || val === 0) return '';
+      if (val === best) return 'best';
+      if (val === worst) return 'worst';
+      return '';
+    }
+
+    html += `<tr class="${cls}">
+      <td>${names[p.platform] || p.platform}${badge}</td>
+      <td class="${cellClass(p.spend, bestSpend, worstSpend)}">${formatSAR(p.spend)} ${p.spend_change != null ? `<span class="kpi-change ${pctClass(p.spend_change)}" style="font-size:0.7rem">${formatPct(p.spend_change)}</span>` : ''}</td>
+      <td class="${cellClass(p.conversions, bestConv, worstConv)}">${formatNum(p.conversions)} ${p.conversions_change != null ? `<span class="kpi-change ${pctClass(p.conversions_change)}" style="font-size:0.7rem">${formatPct(p.conversions_change)}</span>` : ''}</td>
+      <td class="${cellClass(p.cost_per_conversion, bestCpc, worstCpc)}">${formatSAR(p.cost_per_conversion)}</td>
+      <td class="${cellClass(p.roas_platform, bestRoas, worstRoas)}">${p.roas_platform?.toFixed(2) || '0.00'}</td>
+      <td>${p.roas_shopify != null ? p.roas_shopify.toFixed(2) : '<span style="color:#666">Pending</span>'}</td>
+    </tr>`;
+  });
+
+  document.getElementById('platformTableBody').innerHTML = html;
+}
+
+function renderCharts(metaData, snapData, gadsData) {
+  // Aggregate spend per date per platform
+  const dateMap = {};
+  function addToMap(arr, platform) {
+    (arr || []).forEach(r => {
+      if (!dateMap[r.date]) dateMap[r.date] = { meta: 0, snapchat: 0, google_ads: 0 };
+      dateMap[r.date][platform] += r.spend || 0;
+    });
+  }
+  addToMap(metaData, 'meta');
+  addToMap(snapData, 'snapchat');
+  addToMap(gadsData, 'google_ads');
+
+  const dates = Object.keys(dateMap).sort();
+  const metaSpend = dates.map(d => dateMap[d].meta);
+  const snapSpend = dates.map(d => dateMap[d].snapchat);
+  const gadsSpend = dates.map(d => dateMap[d].google_ads);
+
+  // Destroy existing charts
+  if (state.spendChart) state.spendChart.destroy();
+  if (state.roasChart) state.roasChart.destroy();
+
+  const spendCtx = document.getElementById('spendChart').getContext('2d');
+  state.spendChart = new Chart(spendCtx, {
+    type: 'line',
+    data: {
+      labels: dates,
+      datasets: [
+        { label: 'Meta', data: metaSpend, borderColor: '#4267B2', backgroundColor: 'rgba(66,103,178,0.15)', fill: true, tension: 0.3 },
+        { label: 'Snapchat', data: snapSpend, borderColor: '#FFFC00', backgroundColor: 'rgba(255,252,0,0.1)', fill: true, tension: 0.3 },
+        { label: 'Google Ads', data: gadsSpend, borderColor: '#34A853', backgroundColor: 'rgba(52,168,83,0.1)', fill: true, tension: 0.3 },
+      ],
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#ccc' } } },
+      scales: {
+        x: { ticks: { color: '#888', maxTicksLimit: 10 }, grid: { color: '#2a2a4a' } },
+        y: { stacked: true, ticks: { color: '#888' }, grid: { color: '#2a2a4a' } },
+      },
+    },
+  });
+
+  // ROAS bar chart
+  const blended = state.blended;
+  if (blended?.platforms) {
+    const plats = blended.platforms.filter(p => p.status !== 'pending');
+    const labels = plats.map(p => ({ meta: 'Meta', snapchat: 'Snapchat', google_ads: 'Google Ads' }[p.platform] || p.platform));
+    const platformRoas = plats.map(p => p.roas_platform || 0);
+    const shopifyRoas = plats.map(p => p.roas_shopify || 0);
+
+    const roasCtx = document.getElementById('roasChart').getContext('2d');
+    state.roasChart = new Chart(roasCtx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Platform ROAS', data: platformRoas, backgroundColor: '#d4a853' },
+          { label: 'Shopify ROAS', data: shopifyRoas, backgroundColor: '#666' },
+        ],
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#ccc' } } },
+        scales: {
+          x: { ticks: { color: '#888' }, grid: { color: '#2a2a4a' } },
+          y: { ticks: { color: '#888' }, grid: { color: '#2a2a4a' } },
+        },
+      },
+    });
+  }
+}
+
+function renderCampaignTable() {
+  const level = state.campaignLevel;
+  const search = state.campaignSearch.toLowerCase();
+
+  // Headers
+  let headers = '<tr><th data-col="platform">Platform</th><th data-col="campaign_name">Campaign</th>';
+  if (level === 'adset' || level === 'ad') headers += '<th data-col="adset_name">Ad Set/Squad</th>';
+  if (level === 'ad') headers += '<th data-col="ad_name">Ad</th>';
+  headers += '<th data-col="spend">Spend (SAR)</th><th data-col="conversions">Conversions</th><th data-col="cost_per_conversion">Cost/Conv</th><th data-col="roas_platform">ROAS (Platform)</th><th data-col="roas_shopify">ROAS (Shopify)</th></tr>';
+  document.getElementById('campaignTableHead').innerHTML = headers;
+
+  // Re-attach sort handlers
+  document.querySelectorAll('#campaignTableHead th').forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      if (state.sortCol === col) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+      else { state.sortCol = col; state.sortDir = 'desc'; }
+      renderCampaignTable();
+    });
+  });
+
+  // Filter
+  let rows = state.campaigns.filter(r => {
+    const text = `${r.platform} ${r.campaign_name} ${r.adset_name || ''} ${r.ad_name || ''}`.toLowerCase();
+    return text.includes(search);
+  });
+
+  // Sort
+  if (state.sortCol) {
+    rows.sort((a, b) => {
+      let va = a[state.sortCol] ?? '';
+      let vb = b[state.sortCol] ?? '';
+      if (typeof va === 'number' && typeof vb === 'number') return state.sortDir === 'asc' ? va - vb : vb - va;
+      return state.sortDir === 'asc' ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+    });
+  }
+
+  // Paginate
+  const totalPages = Math.max(1, Math.ceil(rows.length / ROWS_PER_PAGE));
+  if (state.campaignPage > totalPages) state.campaignPage = totalPages;
+  const start = (state.campaignPage - 1) * ROWS_PER_PAGE;
+  const pageRows = rows.slice(start, start + ROWS_PER_PAGE);
+
+  let html = '';
+  if (pageRows.length === 0) {
+    html = `<tr><td colspan="9" style="text-align:center;color:#666;padding:20px">No data available</td></tr>`;
+  } else {
+    pageRows.forEach(r => {
+      html += `<tr><td>${r.platform}</td><td>${r.campaign_name}</td>`;
+      if (level === 'adset' || level === 'ad') html += `<td>${r.adset_name || ''}</td>`;
+      if (level === 'ad') html += `<td>${r.ad_name || ''}</td>`;
+      html += `<td>${formatSAR(r.spend)}</td><td>${formatNum(r.conversions)}</td><td>${formatSAR(r.cost_per_conversion)}</td><td>${(r.roas_platform || 0).toFixed(2)}</td><td><span style="color:#666">Pending</span></td></tr>`;
+    });
+  }
+  document.getElementById('campaignTableBody').innerHTML = html;
+
+  // Pagination controls
+  document.getElementById('pageInfo').textContent = `Page ${state.campaignPage} of ${totalPages}`;
+  document.getElementById('prevPage').disabled = state.campaignPage <= 1;
+  document.getElementById('nextPage').disabled = state.campaignPage >= totalPages;
+}
+
+function renderGA4(data) {
+  if (data.status === 'error') {
+    document.getElementById('ga4Kpis').innerHTML = `<div class="ga4-kpi"><h4>Error</h4><div class="value" style="color:#f44336;font-size:0.85rem">${data.error || 'Failed to load'}</div></div>`;
+    return;
+  }
+
+  const s = data.summary || {};
+  document.getElementById('ga4Kpis').innerHTML = `
+    <div class="ga4-kpi"><h4>Sessions</h4><div class="value">${formatNum(s.sessions)}</div></div>
+    <div class="ga4-kpi"><h4>New Users</h4><div class="value">${formatNum(s.new_users)}</div></div>
+    <div class="ga4-kpi"><h4>Pages/Session</h4><div class="value">${s.pages_per_session || '--'}</div></div>
+    <div class="ga4-kpi"><h4>Avg Duration</h4><div class="value">${s.avg_session_duration || '--'}</div></div>
+    <div class="ga4-kpi"><h4>Bounce Rate</h4><div class="value">${s.bounce_rate || '--'}</div></div>
+  `;
+
+  // Landing pages
+  const lp = data.top_landing_pages || [];
+  document.getElementById('landingPagesBody').innerHTML = lp.length ? lp.map(p =>
+    `<tr><td>${p.landing_page}</td><td>${formatNum(p.sessions)}</td><td>${formatNum(p.new_users)}</td><td>${p.bounce_rate}</td></tr>`
+  ).join('') : '<tr><td colspan="4" style="color:#666;text-align:center">No data</td></tr>';
+
+  // Traffic sources
+  const ts = data.traffic_sources || [];
+  document.getElementById('trafficBody').innerHTML = ts.length ? ts.map(t =>
+    `<tr><td>${t.source}</td><td>${t.medium}</td><td>${formatNum(t.sessions)}</td><td>${formatNum(t.new_users)}</td></tr>`
+  ).join('') : '<tr><td colspan="4" style="color:#666;text-align:center">No data</td></tr>';
+}
+
+// Event listeners
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.campaignLevel = btn.dataset.level;
+    state.campaignPage = 1;
+    loadCampaigns();
+  });
+});
+
+document.getElementById('campaignSearch').addEventListener('input', (e) => {
+  state.campaignSearch = e.target.value;
+  state.campaignPage = 1;
+  renderCampaignTable();
+});
+
+document.getElementById('prevPage').addEventListener('click', () => {
+  if (state.campaignPage > 1) { state.campaignPage--; renderCampaignTable(); }
+});
+
+document.getElementById('nextPage').addEventListener('click', () => {
+  state.campaignPage++;
+  renderCampaignTable();
+});
+
+// Init
+initDates();
+loadAll();
+
+// Auto-refresh every 5 minutes
+setInterval(loadAll, 5 * 60 * 1000);
+</script>
+</body>
+</html>
